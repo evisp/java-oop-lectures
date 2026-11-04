@@ -33,6 +33,15 @@ cannot yet do.
 | `week-03-rules-and-ownership` | 3 | Objects that refuse, What belongs to whom |
 | `week-04-collections` | 4 | Many objects, Objects that own other objects |
 
+## Module 2. Designing with Objects
+
+| Folder | Week | Pages |
+|---|---|---|
+| `week-05-objects-together` | 5 | Objects working together, Telling objects apart |
+| `week-06-one-job-per-class` | 6 | One job per class, A fixed set of values |
+| `week-07-inheritance` | 7 | Building on another class, When inheritance hurts |
+| `week-08-abstraction` | 8 | Promises a class must keep, Many classes, one call |
+
 ## How Account changes
 
 ```mermaid
@@ -41,8 +50,12 @@ flowchart LR
     W2["<b>Week 2</b><br/>+ accountNumber<br/>+ ownerName<br/>+ toString()"]
     W3["<b>Week 3</b><br/>final accountNumber<br/>static counter<br/>rules enforced"]
     W4["<b>Week 4</b><br/>Customer holds<br/>List&lt;Account&gt;<br/>ownerName moves out"]
+    W5["<b>Week 5</b><br/>+ equals, hashCode<br/>Bank owns<br/>the transfer"]
+    W6["<b>Week 6</b><br/>+ AccountType enum<br/>the model stops<br/>printing"]
+    W7["<b>Week 7</b><br/>three subclasses<br/>the switch leaves<br/>withdraw"]
+    W8["<b>Week 8</b><br/>abstract Account<br/>Comparable<br/>+ HasBalance"]
 
-    W1 --> W2 --> W3 --> W4
+    W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7 --> W8
 ```
 
 Open two weeks side by side. What changed is usually the lesson.
