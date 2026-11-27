@@ -32,7 +32,8 @@ public class Customer {
     // One rule, one place. Static because it touches no fields.
     private static String requireText(String value, String label) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("A " + label + " cannot be blank.");
+            throw new IllegalArgumentException(
+                    "A " + label + " cannot be blank.");
         }
         return value.trim();
     }

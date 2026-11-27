@@ -1,11 +1,8 @@
 /*
- * Week 7 - Building on another class
+ * Week 7 - Inheritance
  *
- * One change from week 6, in openAccount, and it is the only switch left in
- * the whole program.
- *
- * Still no printing. Still a List<Account>, holding three different classes
- * now without a single line of this file caring.
+ * One change from week 6, in openAccount. Everything else works with
+ * Account and never asks which kind of account it is holding.
  */
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +29,8 @@ public class Customer {
     // One rule, one place. Static because it touches no fields.
     private static String requireText(String value, String label) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("A " + label + " cannot be blank.");
+            throw new IllegalArgumentException(
+                    "A " + label + " cannot be blank.");
         }
         return value.trim();
     }
@@ -51,25 +49,17 @@ public class Customer {
     }
 
     /*
-     * The customer still makes the account rather than accepting one, so it
-     * can never end up holding an account that belongs to somebody else.
-     * What has changed is that there are now three classes it could make.
+     * The customer makes the account rather than accepting one, so it can
+     * never end up holding an account that belongs to somebody else.
      *
-     * So one switch survives, and this is the right place for it. Somewhere
-     * a choice a person made has to turn into an object, and that happens
-     * once, here. In week 6 the same decision was being made again in every
-     * method that cared about account type.
+     * The one switch left in the program. Somewhere, something has to turn
+     * "the user chose savings" into "new SavingsAccount", and this is the
+     * place that creates accounts. It is a switch expression, so a fourth
+     * constant in AccountType stops this compiling until it has a class.
      *
-     * Two things to notice.
-     *
-     * This is a switch expression, not a switch statement. It produces a
-     * value, and because every constant of AccountType is listed, the
-     * compiler can prove it is complete. There is no default branch, and
-     * none is allowed. Compare that with the default you were forced to
-     * write in week 6, the one that could never run.
-     *
-     * And add a fourth account type now. This file stops compiling until
-     * you handle it. In week 6 it compiled and quietly did the wrong thing.
+     * After this line nothing asks which kind of account it is. Every other
+     * method holds an Account and calls its methods, and the object runs
+     * its own version.
      */
     public Account openAccount(AccountType type, double openingBalance) {
         Account account = switch (type) {
@@ -102,8 +92,9 @@ public class Customer {
         return true;
     }
 
-    // Find the right account and ask it. No arithmetic here, and no balance
-    // rules here. If the overdraft policy changes next year, this does not.
+    // Find the right account and ask it. Which withdraw runs depends on the
+    // account: a current account charges its fee, a savings account keeps
+    // its 100 EUR. This method does not know and does not need to.
     public boolean withdrawFrom(String accountNumber, double amount) {
         Account account = findAccount(accountNumber);
         if (account == null) {
@@ -125,15 +116,8 @@ public class Customer {
         return accounts.size();
     }
 
-    /*
-     * This method did not change, and that is the whole of week 7 in one
-     * place. It calls applyMonthlyInterest on an Account. Three different
-     * methods in three different files run, and this loop cannot tell and
-     * does not need to.
-     *
-     * No if. No switch. No getType. Add a fourth kind of account and this
-     * method is already finished.
-     */
+    // Ask each account to pay its own interest. A current account also
+    // starts its free withdrawals again. Returns what was paid in total.
     public double applyMonthlyInterest() {
         double paid = 0;
         for (Account account : accounts) {

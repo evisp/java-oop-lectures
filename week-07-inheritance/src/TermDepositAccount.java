@@ -1,15 +1,14 @@
 /*
- * Week 7 - When inheritance hurts
+ * Week 7 - Inheritance
  *
- * The best rate in the bank, and you cannot touch the money.
+ * A term deposit: the money stays in until the term ends, so every
+ * withdrawal is refused.
  *
- * This is the file session 2 is about. Read the two versions of withdraw
- * below, run SubstitutionApp with the first one, then swap them over and
- * run it again.
+ * Session 2 is about this file. There are two versions of withdraw below.
+ * Run PolymorphismApp with version 1, then swap them over and run it
+ * again. PolymorphismApp itself does not change.
  */
 public class TermDepositAccount extends Account {
-
-    private static final double MONTHLY_RATE = 0.0040;
 
     public TermDepositAccount(double openingBalance) {
         super(AccountType.TERM_DEPOSIT, openingBalance);
@@ -20,18 +19,18 @@ public class TermDepositAccount extends Account {
     }
 
     /*
-     * Version 1. The one that is in use.
+     * Version 1. Keeps Account's promise.
      *
-     * Account promised its callers that withdraw either moves the money and
-     * returns true, or moves nothing and returns false. This keeps that
-     * promise. It always returns false, which is a boring answer but an
-     * honest one, and every piece of code written against Account keeps
-     * working without knowing this class exists.
+     * Account promised every caller that withdraw either moves the money
+     * and returns true, or moves nothing and returns false. This always
+     * returns false. A dull answer, and an honest one: code written for
+     * Account keeps working without knowing this class exists.
      */
     @Override
     public boolean withdraw(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A withdrawal must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A withdrawal must be positive: " + amount);
         }
         return false;
     }
@@ -39,37 +38,20 @@ public class TermDepositAccount extends Account {
     /*
      * Version 2. The one you will be tempted to write.
      *
-     * Comment out version 1, uncomment this, and run SubstitutionApp.
+     * Comment out version 1, uncomment this, and run PolymorphismApp.
      *
-     * It is not unreasonable. A term deposit really cannot be withdrawn
-     * from, and an exception says so loudly instead of returning a quiet
-     * false that a careless caller might ignore.
-     *
-     * It is also a trap, and the reason is worth more than the syntax of
-     * this whole week. A method that takes an Account was written against
-     * Account's promises. It never asked for this class and cannot see it.
-     * When this version throws, that method crashes over a subclass it was
-     * never told about, and the only way to protect it is to start asking
-     * what kind of account it is holding, which is the switch you spent
-     * week 7 removing.
-     *
-     * The test, in one line: anywhere an Account works, every subclass of
-     * Account has to work. If yours does not, it is not a kind of Account,
-     * whatever the word "is" suggests in English.
+     * It looks reasonable: a term deposit really cannot be withdrawn from,
+     * and an exception says so loudly. But a method that takes an Account
+     * was written against Account's promise, and that promise never said
+     * "may throw for a valid amount". The method cannot see this class.
+     * When this version throws, it crashes over a subclass it was never
+     * told about. Protecting it would mean checking for this class by name
+     * in every caller, and then a TermDepositAccount can no longer be used
+     * wherever an Account is expected.
      */
     // @Override
     // public boolean withdraw(double amount) {
     //     throw new UnsupportedOperationException(
-    //             "A term deposit cannot be withdrawn from before maturity.");
+    //             "A term deposit does not allow withdrawals.");
     // }
-
-    @Override
-    public double applyMonthlyInterest() {
-        double interest = getBalance() * MONTHLY_RATE;
-        if (interest <= 0) {
-            return 0.00;
-        }
-        deposit(interest);
-        return interest;
-    }
 }

@@ -1,36 +1,46 @@
 /*
- * Week 7 - Building on another class
+ * Week 7 - Inheritance
  *
- * This enum has shrunk, and the part that left is the point.
+ * Unchanged from week 6. Each kind of account now has a class of its own,
+ * and this enum still has a job:
  *
- * In week 6 it held the monthly interest rate. Now each kind of account is
- * its own class, and each class holds its own rate. The rate left because
- * the class that uses it finally exists.
+ *   - the label and the interest rate are data, and they stay here;
+ *   - the console builds its menu from values();
+ *   - Customer.openAccount turns a type into the right class.
  *
- * You did not waste a week. An enum is the right tool when the only thing
- * that differs is data. Part of knowing a tool is knowing the edge where it
- * stops being the right one, and the switch in week 6's Account.withdraw
- * was that edge.
- *
- * What is left here is a fixed set of choices to put in front of a person,
- * and a name to show them. An enum is still the best thing for that.
+ * The behaviour that differed by type, the withdrawal rule, left the
+ * switch in Account and went into the subclasses.
  */
 public enum AccountType {
 
-    CHECKING("Current account"),
-    SAVINGS("Savings account"),
-    TERM_DEPOSIT("Term deposit");
+    CHECKING("Current account", 0.0000),
+    SAVINGS("Savings account", 0.0025),
+    TERM_DEPOSIT("Term deposit", 0.0040);
 
+    // Each constant is an object, created once when the program starts, so
+    // it can hold fields. The label and the rate travel with the type, and
+    // no other class has to look them up.
     private final String label;
+    private final double monthlyInterestRate;
 
-    AccountType(String label) {
+    // Only the three lines above can call this constructor. It may be
+    // marked private, or left without a modifier as here; public and
+    // protected are not allowed.
+    AccountType(String label, double monthlyInterestRate) {
         this.label = label;
+        this.monthlyInterestRate = monthlyInterestRate;
     }
 
     public String getLabel() {
         return label;
     }
 
+    public double getMonthlyInterestRate() {
+        return monthlyInterestRate;
+    }
+
+    // Printing a type shows its label. name() still gives the constant as it
+    // is written in the source, for code that needs it.
     @Override
     public String toString() {
         return label;

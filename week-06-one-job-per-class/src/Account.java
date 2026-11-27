@@ -3,13 +3,12 @@
  *
  * Two changes from week 5.
  *
- * An account now has a type, and the type is an AccountType rather than a
- * String. Open AccountType.java first, because that is the lesson.
+ * An account now has a type, and the type is an AccountType, not a String.
+ * Read AccountType.java first.
  *
- * And nothing in this file talks to a screen. Grep the whole class for
- * "out" and you get nothing. This class holds money and enforces rules.
- * Saying things out loud is somebody else's job, and in week 13 that
- * somebody becomes a window.
+ * Nothing in this class talks to a screen. Search it for System.out and you
+ * will find nothing. It holds a balance and enforces the rules about it.
+ * Telling a person what happened is BankConsole's job.
  */
 import java.util.Objects;
 
@@ -27,7 +26,8 @@ public class Account {
         }
         if (openingBalance < 0) {
             throw new IllegalArgumentException(
-                    "An account cannot open with a negative balance: " + openingBalance);
+                    "An account cannot open with a negative balance: "
+                    + openingBalance);
         }
         lastNumberIssued++;
         this.accountNumber = "AC-" + lastNumberIssued;
@@ -39,7 +39,8 @@ public class Account {
     // somewhere outside the program. Does not touch the counter.
     public Account(String accountNumber, AccountType type, double balance) {
         if (accountNumber == null || accountNumber.isBlank()) {
-            throw new IllegalArgumentException("An account number cannot be blank.");
+            throw new IllegalArgumentException(
+                    "An account number cannot be blank.");
         }
         if (type == null) {
             throw new IllegalArgumentException("An account needs a type.");
@@ -71,18 +72,15 @@ public class Account {
 
     public void deposit(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A deposit must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A deposit must be positive: " + amount);
         }
         balance += amount;
     }
 
-    /*
-     * Here is what the enum bought you.
-     *
-     * The rate is data, and data fits in a field, so it lives on the type
-     * and this method is one line. Add a fourth account type and this
-     * method does not change at all.
-     */
+    // The rate is data, so it lives on the type. This method asks the type
+    // for it and never needs to know which type it is. A fourth account
+    // type would not change a line here.
     public double applyMonthlyInterest() {
         double interest = balance * type.getMonthlyInterestRate();
         balance += interest;
@@ -90,40 +88,33 @@ public class Account {
     }
 
     /*
-     * And here is what it could not buy you.
+     * How much may be taken out is a rule, not a number. A current account
+     * stops at zero, a savings account keeps 100 in, and a term deposit
+     * refuses every withdrawal. No field on the enum can hold that, so the
+     * rules are written here, one per type.
      *
-     * How much may be taken out is not a number you can store. CHECKING
-     * stops at zero, SAVINGS has to keep a hundred in it, and a term
-     * deposit refuses outright. Three different rules, not three different
-     * values, so no field can hold them.
+     * This is a switch expression: it produces a value, and the compiler
+     * checks that every constant of AccountType has a case. Add a fourth
+     * constant and this method stops compiling until you write its rule.
      *
-     * So there is a switch. Read the default branch below and ask what it
-     * is really telling you. Every account type is listed, yet the compiler
-     * still cannot promise you covered them all, so you are forced to write
-     * a branch you hope never runs. Add a fourth type and this method
-     * silently takes the default and refuses every withdrawal.
-     *
-     * That is the problem week 7 exists to solve.
+     * Notice what that means, though. The rules for a savings account live
+     * here, inside Account, next to the rules for every other type. Each
+     * new method that depends on the type would need its own switch.
+     * Week 7 gives each type a class of its own instead.
      */
     public boolean withdraw(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A withdrawal must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A withdrawal must be positive: " + amount);
         }
 
-        // The arrow form. No break, and no falling through to the next case.
-        double lowestAllowed;
-        switch (type) {
-            case CHECKING -> lowestAllowed = 0.00;
-            case SAVINGS -> lowestAllowed = 100.00;
-            case TERM_DEPOSIT -> {
-                return false;
-            }
-            default -> {
-                return false;
-            }
-        }
+        boolean allowed = switch (type) {
+            case CHECKING -> balance - amount >= 0.00;
+            case SAVINGS -> balance - amount >= 100.00;
+            case TERM_DEPOSIT -> false;
+        };
 
-        if (balance - amount < lowestAllowed) {
+        if (!allowed) {
             return false;
         }
         balance -= amount;
@@ -149,9 +140,10 @@ public class Account {
         return Objects.hash(accountNumber);
     }
 
-    // The type prints its own label, so there is no switch here either.
+    // The type supplies its own label, so this needs no switch.
     @Override
     public String toString() {
-        return String.format("%s %s: %.2f EUR", type.getLabel(), accountNumber, balance);
+        return String.format("%s %s: %.2f EUR",
+                type.getLabel(), accountNumber, balance);
     }
 }

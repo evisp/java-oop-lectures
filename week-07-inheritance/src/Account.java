@@ -1,16 +1,21 @@
 /*
- * Week 7 - Building on another class
+ * Week 7 - Inheritance
  *
- * This class barely changed. What changed is that it now has children.
+ * Week 6 ended with every account rule inside this class, in one switch.
+ * That worked until one kind of account needed something the others do
+ * not: a current account now counts its withdrawals, and charges a fee
+ * after the third one in a month. A counter is a field, and a field in
+ * this class would belong to every account, savings and term deposits
+ * included, where it means nothing.
  *
- * The switch is gone from withdraw. Everything that was in those branches
- * moved into CheckingAccount, SavingsAccount and TermDepositAccount, and
- * what is left here is the part that was the same in all three: reject a
- * non-positive amount, refuse if there is not enough, otherwise subtract.
+ * So each kind of account becomes a class of its own, built on this one:
+ * CheckingAccount, SavingsAccount and TermDepositAccount. This class keeps
+ * what every account shares. Each subclass adds or changes only what makes
+ * it different.
  *
- * Read withdraw and applyMonthlyInterest below. Those two methods are the
- * promises this class makes to anyone holding an Account. A subclass may
- * keep a promise differently. It may not break one.
+ * What stayed: the type and its data. The label and the interest rate are
+ * still on AccountType, because they are data, and applyMonthlyInterest
+ * below did not change.
  */
 import java.util.Objects;
 
@@ -22,15 +27,13 @@ public class Account {
     private final AccountType type;
 
     /*
-     * Still private, even though three subclasses need to change it.
+     * Still private. Three subclasses need to change the balance and none
+     * of them can reach this field. They go through deposit and withdraw
+     * like every other class.
      *
-     * The easy answer is to make it protected and let them reach it. Do not.
-     * protected means every subclass anyone ever writes can set the balance
-     * to anything, and the rules in this file stop being rules. A field is
-     * private or it is public to people you have not met.
-     *
-     * The subclasses go through withdraw and deposit like everybody else.
-     * Look at how they call super.withdraw.
+     * protected would be easier, and it would let every subclass anyone
+     * ever writes set the balance to anything. The rules in this class
+     * would stop being rules.
      */
     private double balance;
 
@@ -40,7 +43,8 @@ public class Account {
         }
         if (openingBalance < 0) {
             throw new IllegalArgumentException(
-                    "An account cannot open with a negative balance: " + openingBalance);
+                    "An account cannot open with a negative balance: "
+                    + openingBalance);
         }
         lastNumberIssued++;
         this.accountNumber = "AC-" + lastNumberIssued;
@@ -48,10 +52,12 @@ public class Account {
         this.balance = openingBalance;
     }
 
-    // For an account that already has a number. Does not touch the counter.
+    // For an account that already has a number, because it came back from
+    // somewhere outside the program. Does not touch the counter.
     public Account(String accountNumber, AccountType type, double balance) {
         if (accountNumber == null || accountNumber.isBlank()) {
-            throw new IllegalArgumentException("An account number cannot be blank.");
+            throw new IllegalArgumentException(
+                    "An account number cannot be blank.");
         }
         if (type == null) {
             throw new IllegalArgumentException("An account needs a type.");
@@ -82,29 +88,41 @@ public class Account {
     }
 
     /*
-     * final, so no subclass can change it.
-     *
-     * Nothing about putting money in differs by kind of account. Saying so
-     * out loud costs one word and removes a whole class of surprise: when
-     * you read deposit here, you have read every deposit in the program.
+     * final: no subclass may change how a deposit works. Putting money in
+     * is the same for every kind of account, and saying so costs one word.
+     * Whoever reads this method has now read every deposit in the program.
      */
     public final void deposit(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A deposit must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A deposit must be positive: " + amount);
         }
         balance += amount;
     }
 
+    // Unchanged from week 6. The rate is data, so it lives on the type.
+    public double applyMonthlyInterest() {
+        double interest = balance * type.getMonthlyInterestRate();
+        balance += interest;
+        return interest;
+    }
+
     /*
-     * The part that is the same for every account.
+     * The rule every account shares, and the only code that takes money
+     * out of the balance.
      *
-     * Each subclass decides whether a withdrawal is allowed at all, and then
-     * calls this to do the arithmetic. Nobody duplicates the subtraction and
-     * nobody can get it wrong in only one of the three files.
+     * A withdrawal must be positive, and it cannot take more than there
+     * is. Each subclass adds its own rule on top, then calls this method
+     * to move the money. The subtraction is written once.
+     *
+     * The promise every caller relies on: either the money moves and this
+     * returns true, or nothing moves and it returns false. A subclass may
+     * make the rule stricter. It must keep that promise.
      */
     public boolean withdraw(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A withdrawal must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A withdrawal must be positive: " + amount);
         }
         if (amount > balance) {
             return false;
@@ -113,20 +131,8 @@ public class Account {
         return true;
     }
 
-    /*
-     * The default answer: nothing.
-     *
-     * A plain Account is not a kind of account anybody opens, so it has no
-     * rate to apply. Returning zero is a reasonable thing for it to do, and
-     * it is also a lie waiting to happen: forget to override this in a new
-     * subclass and it silently pays nothing rather than refusing to compile.
-     *
-     * Week 8 fixes that properly.
-     */
-    public double applyMonthlyInterest() {
-        return 0.00;
-    }
-
+    // Same account when the numbers match. A CheckingAccount and an Account
+    // with the same number are the same account.
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -146,6 +152,7 @@ public class Account {
 
     @Override
     public String toString() {
-        return String.format("%s %s: %.2f EUR", type.getLabel(), accountNumber, balance);
+        return String.format("%s %s: %.2f EUR",
+                type.getLabel(), accountNumber, balance);
     }
 }

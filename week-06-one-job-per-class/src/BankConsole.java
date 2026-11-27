@@ -1,19 +1,18 @@
 /*
- * Week 6, session 1 - One job per class
+ * Week 6, session 1 - The Single Responsibility Principle
  *
- * Every line of output in this program comes from this file. Every Scanner
- * read is in this file. Open Bank, Customer, Account and AccountType and
- * search all four for "System.out". There is nothing to find.
+ * Every line of output in this program comes from this class, and every
+ * Scanner read is in this class. Search Bank, Customer, Account and
+ * AccountType for System.out and you will find nothing.
  *
- * That line is not tidiness. It is three things:
+ * Three reasons this matters:
  *
- *   - A method that prints cannot be tested, because a test cannot read what
- *     went to the screen. Week 10 depends on this.
- *   - A method that prints has already decided it is talking to a terminal.
- *     In week 13 it is talking to a window instead, and this is the only
- *     file that gets thrown away.
- *   - A class that both holds money and formats text has two jobs, and
- *     whichever one you come back to change, you have to read both.
+ *   - A test calls a method and checks what it returns. It cannot read the
+ *     screen, so a method that prints its result cannot be tested.
+ *   - In week 13 the program gets a window. This is the only class that
+ *     has to be replaced.
+ *   - If the wording changes, or the language, this is the only class you
+ *     open.
  *
  * This class has one job: turn what the user typed into a method call, and
  * turn what came back into a sentence.
@@ -44,7 +43,8 @@ public class BankConsole {
                 case "3" -> transfer();
                 case "4" -> payInterest();
                 case "0" -> running = false;
-                default -> System.out.println("There is no option " + choice + ".");
+                default -> System.out.println(
+                        "There is no option " + choice + ".");
             }
             System.out.println();
         }
@@ -67,7 +67,8 @@ public class BankConsole {
                 System.out.println("    " + account);
             }
         }
-        System.out.printf("Total on deposit: %.2f EUR%n", bank.getTotalDeposits());
+        System.out.printf("Total on deposit: %.2f EUR%n",
+                bank.getTotalDeposits());
     }
 
     private void openAccount() {
@@ -103,7 +104,7 @@ public class BankConsole {
             return;
         }
 
-        // The console asks. The bank decides. The console says what happened.
+        // The console asks, the bank decides, the console reports.
         if (bank.transfer(from, to, amount)) {
             System.out.printf("Sent %.2f EUR.%n", amount);
         } else {
@@ -127,9 +128,9 @@ public class BankConsole {
     }
 
     /*
-     * values() gives you every constant in the enum, in the order they were
-     * declared. The menu below cannot drift out of step with the enum,
-     * because it is built from it. A list of strings could.
+     * values() returns every constant of the enum, in the order they are
+     * declared. The menu is built from it, so a new account type appears
+     * here without any change to this class.
      */
     private AccountType askForType() {
         AccountType[] types = AccountType.values();
@@ -153,9 +154,8 @@ public class BankConsole {
         try {
             return Double.parseDouble(answer);
         } catch (NumberFormatException wasNotANumber) {
-            // Reading what somebody typed is this class's job, so catching
-            // what they typed wrong is this class's job too. Week 9 has a
-            // lot more to say about this.
+            // Reading what somebody typed is this class's job, so handling
+            // a typing mistake is too. Week 9 covers try and catch.
             return -1;
         }
     }

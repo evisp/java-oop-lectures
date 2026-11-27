@@ -1,35 +1,30 @@
 /*
- * Week 7 - Building on another class
+ * Week 7, session 1 - Inheritance
  *
- * The first subclass, and the one that shows a subclass can add state of
- * its own rather than only changing a method.
+ * A current account: three free withdrawals a month, then 0.50 EUR each.
  *
- * A current account gives you three free withdrawals a month. After that
- * each one costs fifty cents.
- *
- * Look at what is not in this file. No account number. No balance. No
- * deposit. No equals. All of that is in Account and this class has it
- * already, which is the one thing inheritance is genuinely good at.
+ * Read what is not here. No balance, no account number, no deposit, no
+ * interest, no equals. All of that is in Account, and this class has it
+ * because a CheckingAccount is an Account. This file holds only what
+ * makes a current account different, and that is one field and one rule.
  */
 public class CheckingAccount extends Account {
 
     private static final int FREE_WITHDRAWALS = 3;
     private static final double FEE = 0.50;
 
-    // This field exists only on current accounts. A savings account has no
-    // such thing, and giving it one in Account would have been a lie.
-    private int withdrawalsThisMonth = 0;
+    // The reason this class exists. Only a current account counts its
+    // withdrawals, so only a current account has this field.
+    private int withdrawalsThisMonth;
 
     /*
      * A constructor is not inherited. Every subclass writes its own, and
-     * the first thing it does is call the superclass constructor.
+     * the first thing it does is call a constructor of the class above.
+     * super(...) must be the first statement: the Account part of this
+     * object is built before the CheckingAccount part.
      *
-     * super(...) has to be the first statement. The Account part of this
-     * object has to exist before the CheckingAccount part can be built on
-     * top of it, and Java enforces the order rather than trusting you.
-     *
-     * Notice what this class decides for the caller: the type. Nobody can
-     * open a current account and claim it is a term deposit.
+     * The caller does not choose the type. A CheckingAccount is always a
+     * current account.
      */
     public CheckingAccount(double openingBalance) {
         super(AccountType.CHECKING, openingBalance);
@@ -39,41 +34,47 @@ public class CheckingAccount extends Account {
         super(accountNumber, AccountType.CHECKING, balance);
     }
 
-    public int getWithdrawalsThisMonth() {
-        return withdrawalsThisMonth;
+    public int getFreeWithdrawalsLeft() {
+        return Math.max(0, FREE_WITHDRAWALS - withdrawalsThisMonth);
     }
 
     /*
-     * @Override is not decoration. It tells the compiler "there had better
-     * be a method with this exact signature in the class above me". Spell
-     * the name wrong, or get a parameter type wrong, and you get an error
-     * here instead of a program that compiles and never calls your method.
+     * @Override asks the compiler to check that Account has a method with
+     * exactly this signature. Misspell the name or change a parameter and
+     * this line stops compiling, instead of quietly adding a second method.
      *
-     * The shape to copy: do your own part, then hand the common part up.
+     * The money and the fee leave in one call to super.withdraw. If there
+     * is not enough for both, nothing moves, so nobody pays a fee for a
+     * withdrawal that failed.
+     *
+     * The fee is only added to a positive amount. Adding it to -0.20 would
+     * make 0.30, and a mistake that should throw would go through.
      */
     @Override
     public boolean withdraw(double amount) {
-        double fee = withdrawalsThisMonth < FREE_WITHDRAWALS ? 0.00 : FEE;
+        boolean free = withdrawalsThisMonth < FREE_WITHDRAWALS;
+        double fee = (amount > 0 && !free) ? FEE : 0.00;
 
-        // One call, taking the money and the fee together. If there is not
-        // enough for both, super.withdraw returns false and nothing happens,
-        // so nobody is ever charged a fee for a withdrawal that failed.
         if (!super.withdraw(amount + fee)) {
             return false;
         }
-
         withdrawalsThisMonth++;
         return true;
     }
 
-    /*
-     * A current account pays no interest, so the money part of this is
-     * nothing. The month ending is still worth knowing about, because the
-     * free allowance starts again.
-     */
+    // The bank calls this once a month, so it is also where the count
+    // starts again. super does the interest; this class adds the reset.
     @Override
     public double applyMonthlyInterest() {
+        double interest = super.applyMonthlyInterest();
         withdrawalsThisMonth = 0;
-        return 0.00;
+        return interest;
+    }
+
+    // What Account prints, followed by what only this class knows.
+    @Override
+    public String toString() {
+        return super.toString()
+                + " (free withdrawals left: " + getFreeWithdrawalsLeft() + ")";
     }
 }

@@ -22,7 +22,8 @@ public class Bank {
 
     public Bank(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("A bank cannot have a blank name.");
+            throw new IllegalArgumentException(
+                    "A bank cannot have a blank name.");
         }
         this.name = name.trim();
     }
@@ -78,9 +79,11 @@ public class Bank {
      * Write it the other way round, deposit first, and a failed withdrawal
      * leaves money that was never taken from anywhere.
      */
-    public boolean transfer(String fromNumber, String toNumber, double amount) {
+    public boolean transfer(String fromNumber, String toNumber,
+                            double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A transfer must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A transfer must be positive: " + amount);
         }
 
         Account from = findAccount(fromNumber);

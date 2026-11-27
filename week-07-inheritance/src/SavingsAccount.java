@@ -1,19 +1,15 @@
 /*
- * Week 7 - Building on another class
+ * Week 7, session 1 - Inheritance
  *
- * A savings account pays interest and has to keep a hundred euros in it.
+ * A savings account must always keep 100 EUR in. That is a stricter
+ * withdrawal rule, and nothing else.
  *
- * This file is the one to compare against week 6. Both of these branches
- *
- *     case SAVINGS -> lowestAllowed = 100.00;
- *     SAVINGS("Savings account", 0.0025)
- *
- * are now in the same place, which is the class they were always about.
+ * The interest rate is not here. It is data, so it stays on
+ * AccountType.SAVINGS, and Account.applyMonthlyInterest already uses it.
  */
 public class SavingsAccount extends Account {
 
     private static final double MINIMUM_BALANCE = 100.00;
-    private static final double MONTHLY_RATE = 0.0025;
 
     public SavingsAccount(double openingBalance) {
         super(AccountType.SAVINGS, openingBalance);
@@ -24,41 +20,19 @@ public class SavingsAccount extends Account {
     }
 
     /*
-     * Its own rule first, then the common part.
+     * This class cannot see balance; it is private to Account. It asks
+     * through getBalance, like any other class would, and then lets
+     * super.withdraw move the money.
      *
-     * Note that it still returns false rather than throwing. A caller that
-     * only knows about Account was promised "false means it did not happen",
-     * and this class keeps that promise. It is a stricter account, not a
-     * differently behaved one. That distinction is session 2.
+     * The order matters. A negative amount must still throw, and the
+     * check below would turn it into a quiet false. So a negative amount
+     * goes straight to super.withdraw, which refuses it the usual way.
      */
     @Override
     public boolean withdraw(double amount) {
-        if (amount <= 0) {
-            throw new IllegalArgumentException("A withdrawal must be positive: " + amount);
-        }
-        if (getBalance() - amount < MINIMUM_BALANCE) {
+        if (amount > 0 && getBalance() - amount < MINIMUM_BALANCE) {
             return false;
         }
         return super.withdraw(amount);
-    }
-
-    /*
-     * deposit is final in Account. That stops a subclass changing what
-     * depositing means. It does not stop one calling it, and calling it is
-     * exactly right here: the money has to go in, and there is already one
-     * tested way to put money in.
-     *
-     * The guard is there because deposit refuses a non-positive amount, and
-     * an account with nothing in it earns nothing. Zero interest is an
-     * ordinary month, not a caller mistake.
-     */
-    @Override
-    public double applyMonthlyInterest() {
-        double interest = getBalance() * MONTHLY_RATE;
-        if (interest <= 0) {
-            return 0.00;
-        }
-        deposit(interest);
-        return interest;
     }
 }

@@ -1,20 +1,19 @@
 /*
- * Week 6, session 2 - A fixed set of values
+ * Week 6, session 2 - Enumerations
  *
  * Week 4 had this line, and it was the best you could do at the time:
  *
  *     List<String> accountTypes = List.of("CHECKING", "SAVINGS", "DEPOSIT");
  *
- * Three things are wrong with it, and all three are things the compiler
- * could have caught and did not.
+ * All three of these compile, and none of them works:
  *
- *     "checking"   compiles, and never matches
- *     "CHEKING"    compiles, and never matches
- *     "CRYPTO"     compiles, and is not an account type at all
+ *     "checking"   never matches, because of the case
+ *     "CHEKING"    never matches, because of the typo
+ *     "CRYPTO"     is not an account type at all
  *
- * An enum is a type whose values are listed once, here, and nowhere else.
- * There are exactly three account types in this program and there is no way
- * to write a fourth by accident.
+ * An enum is a type whose values are listed once, here. There are exactly
+ * three account types in this program, and AccountType.CHEKING is not
+ * something the compiler will let you write.
  */
 public enum AccountType {
 
@@ -22,19 +21,15 @@ public enum AccountType {
     SAVINGS("Savings account", 0.0025),
     TERM_DEPOSIT("Term deposit", 0.0040);
 
-    /*
-     * An enum constant is an object, so it can hold fields of its own. This
-     * is the part that catches people out: an enum is not a list of names,
-     * it is a small fixed set of objects you named.
-     *
-     * Putting the rate here is what stops it being written out three times
-     * in three switches somewhere else in the program.
-     */
+    // Each constant is an object, created once when the program starts, so
+    // it can hold fields. The label and the rate travel with the type, and
+    // no other class has to look them up.
     private final String label;
     private final double monthlyInterestRate;
 
-    // No modifier, and none is allowed. The only code that can call this is
-    // the three lines above.
+    // Only the three lines above can call this constructor. It may be
+    // marked private, or left without a modifier as here; public and
+    // protected are not allowed.
     AccountType(String label, double monthlyInterestRate) {
         this.label = label;
         this.monthlyInterestRate = monthlyInterestRate;
@@ -48,6 +43,8 @@ public enum AccountType {
         return monthlyInterestRate;
     }
 
+    // Printing a type shows its label. name() still gives the constant as it
+    // is written in the source, for code that needs it.
     @Override
     public String toString() {
         return label;

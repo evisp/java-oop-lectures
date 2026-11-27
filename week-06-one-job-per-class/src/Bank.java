@@ -3,16 +3,10 @@
  *
  * Unchanged from week 5 apart from applyMonthlyInterest near the bottom.
  *
- * Why this class exists, from week 5:
- *
- * A transfer needs two accounts. Account knows only its own balance.
- * Customer knows only its own accounts. Neither one can see both sides, so
- * neither one can own the rule that money leaving one place has to arrive
- * somewhere else.
- *
- * So the rule gets a home of its own. That is the whole argument for this
- * class. Not "a bank is a thing in the real world", but "this job had
- * nowhere to live".
+ * Why this class exists (week 5): a transfer involves two accounts, and
+ * neither Account nor Customer can see both. The rule "money that leaves
+ * one account arrives in another" belongs to the class that can see every
+ * account, and that is the bank.
  */
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +18,8 @@ public class Bank {
 
     public Bank(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("A bank cannot have a blank name.");
+            throw new IllegalArgumentException(
+                    "A bank cannot have a blank name.");
         }
         this.name = name.trim();
     }
@@ -64,25 +59,21 @@ public class Bank {
     }
 
     /*
-     * The method the whole week is about.
+     * The order of the steps keeps the total correct:
      *
-     * Read the order carefully, because the order is the lesson.
+     * 1. A zero or negative amount is a bug in the caller, so it throws.
+     * 2. A missing account, or the same account twice, returns false.
+     * 3. The withdrawal runs first, because it is the step that can fail.
+     * 4. The deposit runs last. It cannot fail, because step 1 already
+     *    rejected every amount deposit would refuse.
      *
-     * 1. A non-positive amount is a bug in the caller, so it throws. This
-     *    happens before anything moves.
-     * 2. An account that does not exist is an ordinary outcome, so it
-     *    returns false. Still nothing has moved.
-     * 3. The withdrawal is attempted first. If there is not enough money it
-     *    returns false and, again, nothing has moved.
-     * 4. Only now is the deposit made, and it cannot fail, because the
-     *    amount was checked in step 1.
-     *
-     * Write it the other way round, deposit first, and a failed withdrawal
-     * leaves money that was never taken from anywhere.
+     * At every return, nothing has moved or everything has.
      */
-    public boolean transfer(String fromNumber, String toNumber, double amount) {
+    public boolean transfer(String fromNumber, String toNumber,
+                            double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A transfer must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A transfer must be positive: " + amount);
         }
 
         Account from = findAccount(fromNumber);
@@ -101,9 +92,8 @@ public class Bank {
         return true;
     }
 
-    // Ask every customer, who asks every account. Three classes, and each
-    // one only ever touches what it can see. Nothing here knows an interest
-    // rate, and nothing here knows what kind of account it is looking at.
+    // Delegation again: the bank asks each customer, who asks each account.
+    // Nothing here knows an interest rate or an account type.
     public double applyMonthlyInterest() {
         double paid = 0;
         for (Customer customer : customers) {
@@ -112,8 +102,7 @@ public class Bank {
         return paid;
     }
 
-    // Everything the bank is holding. A successful transfer never changes
-    // this number, which is the point of transfer above.
+    // Everything the bank holds. No transfer ever changes this number.
     public double getTotalDeposits() {
         double total = 0;
         for (Customer customer : customers) {

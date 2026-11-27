@@ -31,8 +31,10 @@ public class EqualityApp {
         System.out.println("--- What that buys you ---");
 
         List<Account> accounts = ada.getAccounts();
-        System.out.println("contains(restored)       : " + accounts.contains(restored));
-        System.out.println("indexOf(restored)        : " + accounts.indexOf(restored));
+        System.out.println("contains(restored)       : "
+                + accounts.contains(restored));
+        System.out.println("indexOf(restored)        : "
+                + accounts.indexOf(restored));
 
         // Before equals, both of those said false and -1, because the only
         // question the list could ask was "is this the same object". Finding
@@ -69,7 +71,8 @@ public class EqualityApp {
         System.out.println("ada.equals(ada)          : " + ada.equals(ada));
 
         ada.setName("Ada Byron");
-        System.out.println("after a name change      : " + ada.equals(bank.findCustomer(ada.getCustomerId())));
+        Customer found = bank.findCustomer(ada.getCustomerId());
+        System.out.println("after a name change      : " + ada.equals(found));
 
         // She changed her name. She is still the same customer, because the
         // id is what says who she is.
