@@ -1,20 +1,8 @@
 /*
- * Week 8 - Promises a class must keep
+ * Week 8 - Abstract classes and interfaces
  *
- * Only this comment changed this week. Diff the code against week 6.
- *
- * Week 6, session 1 - One job per class
- *
- * This is the whole program now. It builds the model, builds the thing that
- * talks to the user, and hands one to the other.
- *
- * Compare it with your own Sprint 1 main method. That one almost certainly
- * reads input, does arithmetic and prints results, all in the same place.
- * Everything that was in there is still in this program. It is just in a
- * class that has a name and one job.
- *
- * In week 13 exactly one line of this file changes: the one that builds a
- * BankConsole builds a window instead. Nothing below it moves.
+ * Unchanged. It builds the model, builds the class that talks to the user,
+ * and hands one to the other.
  */
 import java.util.Scanner;
 
@@ -29,9 +17,8 @@ public class ConsoleApp {
         console.run();
     }
 
-    // A couple of customers so there is something to look at. Printing their
-    // ids is the only thing main is allowed to say, and even that is a bit
-    // of a cheat.
+    // A few customers so there is something to look at. The ids are printed
+    // so you know what to type when the menu asks for one.
     private static void seed(Bank bank) {
         Customer ada = bank.addCustomer("Ada Lovelace");
         ada.openAccount(AccountType.CHECKING, 500.00);
@@ -41,8 +28,13 @@ public class ConsoleApp {
         alan.openAccount(AccountType.CHECKING, 2500.00);
         alan.openAccount(AccountType.TERM_DEPOSIT, 5000.00);
 
-        System.out.println(ada.getName() + " is " + ada.getCustomerId());
-        System.out.println(alan.getName() + " is " + alan.getCustomerId());
+        Customer grace = bank.addCustomer("Grace Hopper");
+        grace.openAccount(AccountType.SAVINGS, 1200.00);
+
+        for (Customer customer : bank.getCustomers()) {
+            System.out.println(customer.getName() + " is "
+                    + customer.getCustomerId());
+        }
         System.out.println();
     }
 }

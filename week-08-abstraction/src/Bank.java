@@ -1,28 +1,14 @@
 /*
- * Week 8 - Many classes, one call
+ * Week 8 - Interfaces
  *
- * One change from week 7: this class now implements HasBalance too.
+ * The bank implements HasBalance too: its label is its name, and its
+ * balance is everything it holds. getTotalDeposits from week 7 is now
+ * getBalance. getAllAccounts is new, for the sorted lists in the console.
  *
- * So an Account, a Customer and a Bank can all go into the same list and
- * be printed by the same loop. There is no parent class any of them could
- * share, and inventing one would have been a lie. An interface asks a
- * question without claiming a family.
- *
- * It holds customers, it moves money between accounts, and it asks for
- * interest to be paid. None of that depends on what kind of account is at
- * either end, so none of it had to be touched when three new classes
- * appeared. That is what you are buying.
- *
- * Why this class exists, from week 5:
- *
- * A transfer needs two accounts. Account knows only its own balance.
- * Customer knows only its own accounts. Neither one can see both sides, so
- * neither one can own the rule that money leaving one place has to arrive
- * somewhere else.
- *
- * So the rule gets a home of its own. That is the whole argument for this
- * class. Not "a bank is a thing in the real world", but "this job had
- * nowhere to live".
+ * Why this class exists (week 5): a transfer involves two accounts, and
+ * neither Account nor Customer can see both. The rule "money that leaves
+ * one account arrives in another" belongs to the class that can see every
+ * account, and that is the bank.
  */
 import java.util.ArrayList;
 import java.util.List;
@@ -34,12 +20,19 @@ public class Bank implements HasBalance {
 
     public Bank(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("A bank cannot have a blank name.");
+            throw new IllegalArgumentException(
+                    "A bank cannot have a blank name.");
         }
         this.name = name.trim();
     }
 
     public String getName() {
+        return name;
+    }
+
+    // From HasBalance.
+    @Override
+    public String getLabel() {
         return name;
     }
 
@@ -74,25 +67,21 @@ public class Bank implements HasBalance {
     }
 
     /*
-     * The method the whole week is about.
+     * The order of the steps keeps the total correct:
      *
-     * Read the order carefully, because the order is the lesson.
+     * 1. A zero or negative amount is a bug in the caller, so it throws.
+     * 2. A missing account, or the same account twice, returns false.
+     * 3. The withdrawal runs first, because it is the step that can fail.
+     * 4. The deposit runs last. It cannot fail, because step 1 already
+     *    rejected every amount deposit would refuse.
      *
-     * 1. A non-positive amount is a bug in the caller, so it throws. This
-     *    happens before anything moves.
-     * 2. An account that does not exist is an ordinary outcome, so it
-     *    returns false. Still nothing has moved.
-     * 3. The withdrawal is attempted first. If there is not enough money it
-     *    returns false and, again, nothing has moved.
-     * 4. Only now is the deposit made, and it cannot fail, because the
-     *    amount was checked in step 1.
-     *
-     * Write it the other way round, deposit first, and a failed withdrawal
-     * leaves money that was never taken from anywhere.
+     * At every return, nothing has moved or everything has.
      */
-    public boolean transfer(String fromNumber, String toNumber, double amount) {
+    public boolean transfer(String fromNumber, String toNumber,
+                            double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A transfer must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A transfer must be positive: " + amount);
         }
 
         Account from = findAccount(fromNumber);
@@ -111,9 +100,8 @@ public class Bank implements HasBalance {
         return true;
     }
 
-    // Ask every customer, who asks every account. Three classes, and each
-    // one only ever touches what it can see. Nothing here knows an interest
-    // rate, and nothing here knows what kind of account it is looking at.
+    // Delegation again: the bank asks each customer, who asks each account.
+    // Nothing here knows an interest rate or an account type.
     public double applyMonthlyInterest() {
         double paid = 0;
         for (Customer customer : customers) {
@@ -122,12 +110,13 @@ public class Bank implements HasBalance {
         return paid;
     }
 
-    // Everything the bank is holding. A successful transfer never changes
-    // this number, which is the point of transfer above.
-    public double getTotalDeposits() {
+    // From HasBalance: everything the bank holds. A transfer leaves this
+    // number alone, unless a current account pays a fee on the way out.
+    @Override
+    public double getBalance() {
         double total = 0;
         for (Customer customer : customers) {
-            total += customer.getTotalBalance();
+            total += customer.getBalance();
         }
         return total;
     }
@@ -140,21 +129,19 @@ public class Bank implements HasBalance {
         return List.copyOf(customers);
     }
 
-    // The two methods HasBalance asks for. Same story as Customer: the
-    // class already knew both answers under its own names.
-    @Override
-    public String getLabel() {
-        return name;
-    }
-
-    @Override
-    public double getBalance() {
-        return getTotalDeposits();
+    // Every account of every customer, in a new list the caller may sort.
+    // Each customer hands over its own accounts; the bank only collects.
+    public List<Account> getAllAccounts() {
+        List<Account> all = new ArrayList<>();
+        for (Customer customer : customers) {
+            all.addAll(customer.getAccounts());
+        }
+        return all;
     }
 
     @Override
     public String toString() {
         return String.format("%s: %d customer(s), %.2f EUR on deposit",
-                name, customers.size(), getTotalDeposits());
+                name, customers.size(), getBalance());
     }
 }

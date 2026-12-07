@@ -1,50 +1,40 @@
 /*
- * Week 8 - Promises a class must keep
+ * Week 8 - Abstract classes and interfaces
  *
- * Three words changed at the top of this file and they change what the
- * class is.
+ * Two problems were left over from week 7.
  *
- * abstract. You can no longer write new Account(...). Last week you could,
- * and the thing you got back was an account of no kind in particular, which
- * is not something any bank opens. A class you cannot answer basic
- * questions about should not be a class you can build.
+ * First, new Account(AccountType.SAVINGS, 500.00) still compiled. It made
+ * an account that called itself a savings account and followed none of the
+ * savings rules. No bank opens "an account of no particular kind", so this
+ * class should not be something you can create. It is abstract now.
  *
- * implements Comparable<Account>. Week 4 showed you accounts.sort() in one
- * line and said the rule came later. This is the rule.
+ * Second, the promise of withdraw depended on every subclass keeping it.
+ * Version 2 of TermDepositAccount broke it by throwing, and a loop written
+ * for Account crashed. Now the parent keeps the promise itself: withdraw is
+ * final, written once here, and each subclass only answers the questions
+ * the parent asks it.
  *
- * implements HasBalance. Read HasBalance.java, then InterfaceApp.
- *
- * And look at applyMonthlyInterest near the bottom. It has no body now.
+ * This class also implements two interfaces: HasBalance, which it shares
+ * with Customer and Bank, and Comparable<Account>, which tells Java how to
+ * sort accounts.
  */
 import java.util.Objects;
 
-public abstract class Account implements Comparable<Account>, HasBalance {
+public abstract class Account implements HasBalance, Comparable<Account> {
 
     private static int lastNumberIssued = 1000;
 
     private final String accountNumber;
     private final AccountType type;
 
-    /*
-     * Still private, even though three subclasses need to change it.
-     *
-     * The easy answer is to make it protected and let them reach it. Do not.
-     * protected means every subclass anyone ever writes can set the balance
-     * to anything, and the rules in this file stop being rules. A field is
-     * private or it is public to people you have not met.
-     *
-     * The subclasses go through withdraw and deposit like everybody else.
-     * Look at how they call super.withdraw.
-     */
+    // Still private. The subclasses change the balance only through the
+    // methods below, like every other class.
     private double balance;
 
     /*
-     * protected, not public.
-     *
-     * Only a subclass can call this, which is the only thing that was ever
-     * going to call it. An abstract class exists to be built on, and its
-     * constructor exists to be called by super(...) one line into the
-     * constructor of something concrete.
+     * protected: only a subclass can call these. Nothing else can create an
+     * Account directly any more, so public would promise something the
+     * class can no longer do.
      */
     protected Account(AccountType type, double openingBalance) {
         if (type == null) {
@@ -52,7 +42,8 @@ public abstract class Account implements Comparable<Account>, HasBalance {
         }
         if (openingBalance < 0) {
             throw new IllegalArgumentException(
-                    "An account cannot open with a negative balance: " + openingBalance);
+                    "An account cannot open with a negative balance: "
+                    + openingBalance);
         }
         lastNumberIssued++;
         this.accountNumber = "AC-" + lastNumberIssued;
@@ -60,10 +51,13 @@ public abstract class Account implements Comparable<Account>, HasBalance {
         this.balance = openingBalance;
     }
 
-    // For an account that already has a number. Does not touch the counter.
-    protected Account(String accountNumber, AccountType type, double balance) {
+    // For an account that already has a number, because it came back from
+    // somewhere outside the program. Does not touch the counter.
+    protected Account(String accountNumber, AccountType type,
+                      double balance) {
         if (accountNumber == null || accountNumber.isBlank()) {
-            throw new IllegalArgumentException("An account number cannot be blank.");
+            throw new IllegalArgumentException(
+                    "An account number cannot be blank.");
         }
         if (type == null) {
             throw new IllegalArgumentException("An account needs a type.");
@@ -85,6 +79,14 @@ public abstract class Account implements Comparable<Account>, HasBalance {
         return type;
     }
 
+    // From HasBalance. What a report prints in front of the amount.
+    @Override
+    public String getLabel() {
+        return type.getLabel() + " " + accountNumber;
+    }
+
+    // From HasBalance.
+    @Override
     public double getBalance() {
         return balance;
     }
@@ -93,55 +95,97 @@ public abstract class Account implements Comparable<Account>, HasBalance {
         return lastNumberIssued - 1000;
     }
 
-    /*
-     * final, so no subclass can change it.
-     *
-     * Nothing about putting money in differs by kind of account. Saying so
-     * out loud costs one word and removes a whole class of surprise: when
-     * you read deposit here, you have read every deposit in the program.
-     */
+    // final: putting money in works the same for every kind of account.
     public final void deposit(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A deposit must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A deposit must be positive: " + amount);
         }
         balance += amount;
     }
 
+    // The rate is data, so it lives on the type. Unchanged since week 6.
+    public double applyMonthlyInterest() {
+        double interest = balance * type.getMonthlyInterestRate();
+        balance += interest;
+        return interest;
+    }
+
     /*
-     * The part that is the same for every account.
+     * The promise, written once: either the money moves and this returns
+     * true, or nothing moves and it returns false. final, so no subclass
+     * can replace it, and no subclass can break the promise.
      *
-     * Each subclass decides whether a withdrawal is allowed at all, and then
-     * calls this to do the arithmetic. Nobody duplicates the subtraction and
-     * nobody can get it wrong in only one of the three files.
+     * The steps are fixed here. Two of them ask the subclass:
+     *
+     *   feeFor            how much extra this withdrawal costs
+     *   allowsWithdrawal  whether this kind of account allows it at all
+     *
+     * and recordWithdrawal tells the subclass it happened.
      */
-    public boolean withdraw(double amount) {
+    public final boolean withdraw(double amount) {
         if (amount <= 0) {
-            throw new IllegalArgumentException("A withdrawal must be positive: " + amount);
+            throw new IllegalArgumentException(
+                    "A withdrawal must be positive: " + amount);
         }
-        if (amount > balance) {
+        double total = amount + feeFor(amount);
+        if (total > balance) {
             return false;
         }
-        balance -= amount;
+        if (!allowsWithdrawal(total)) {
+            return false;
+        }
+        balance -= total;
+        recordWithdrawal();
         return true;
     }
 
     /*
-     * No body. No braces. A semicolon.
+     * abstract: no body. This class cannot know the rule, and it must not
+     * guess one. Every subclass has to answer, and a subclass that does not
+     * will not compile.
      *
-     * Last week this returned zero, and that was a lie waiting to happen:
-     * write a new subclass, forget to override it, and the account silently
-     * pays no interest for ever. Nothing complains, because returning zero
-     * is a perfectly legal thing to do.
-     *
-     * Declared abstract, it is a promise with no default. Every concrete
-     * subclass has to answer it, and a subclass that does not will not
-     * compile. The mistake is now impossible rather than unlikely.
-     *
-     * This is the whole argument for abstract methods. Not "the parent does
-     * not know how", but "the parent must not be allowed to guess".
+     * total is the amount that would leave the account, fee included, and
+     * the balance already covers it.
      */
-    public abstract double applyMonthlyInterest();
+    protected abstract boolean allowsWithdrawal(double total);
 
+    /*
+     * Two ordinary methods with a sensible default. Most accounts charge
+     * nothing and record nothing, so a subclass overrides these only if it
+     * has something to add.
+     *
+     * protected methods are how a parent and its subclasses talk. That is
+     * different from a protected field, which would let a subclass skip
+     * the parent's rules.
+     */
+    protected double feeFor(double amount) {
+        return 0.00;
+    }
+
+    protected void recordWithdrawal() {
+    }
+
+    /*
+     * From Comparable<Account>: the natural order of accounts, used by
+     * Collections.sort with no other information.
+     *
+     * Smallest balance first. Two accounts with the same balance are then
+     * ordered by number, so compareTo returns 0 only for the same account,
+     * which is exactly when equals returns true. Without that second line,
+     * two different accounts holding the same money would count as equal
+     * to anything that sorts.
+     */
+    @Override
+    public int compareTo(Account other) {
+        int byBalance = Double.compare(balance, other.balance);
+        if (byBalance != 0) {
+            return byBalance;
+        }
+        return accountNumber.compareTo(other.accountNumber);
+    }
+
+    // Same account when the numbers match.
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -157,42 +201,6 @@ public abstract class Account implements Comparable<Account>, HasBalance {
     @Override
     public int hashCode() {
         return Objects.hash(accountNumber);
-    }
-
-    /*
-     * From HasBalance. getBalance was already here and already the right
-     * shape, so implementing that interface cost this class exactly one
-     * method.
-     *
-     * That happens a lot. An interface usually describes something your
-     * class could already nearly do.
-     */
-    @Override
-    public String getLabel() {
-        return type.getLabel() + " " + accountNumber;
-    }
-
-    /*
-     * From Comparable. Sort a list of accounts and this decides the order.
-     *
-     * Return a negative number if this one comes first, zero if they tie,
-     * a positive number if the other one comes first. Double.compare does
-     * that for you and gets the awkward cases right, which is why nobody
-     * should write balance - other.balance by hand.
-     *
-     * The second line is the part people leave out. Sorting by balance
-     * alone means two different accounts holding the same money tie, and a
-     * tie says "these are the same" to anything that sorts. They are not
-     * the same: equals says so, and it goes by the number. So the number
-     * breaks the tie, and compareTo and equals now agree.
-     */
-    @Override
-    public int compareTo(Account other) {
-        int byBalance = Double.compare(balance, other.balance);
-        if (byBalance != 0) {
-            return byBalance;
-        }
-        return accountNumber.compareTo(other.accountNumber);
     }
 
     @Override

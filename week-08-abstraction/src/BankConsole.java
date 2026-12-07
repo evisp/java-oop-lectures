@@ -1,28 +1,16 @@
 /*
- * Week 8 - Promises a class must keep
+ * Week 8 - Interfaces
  *
- * Only this comment changed this week. Diff the code against week 6. Four
- * weeks of redesign and the class that talks to people has not moved.
+ * Three new menu options, each using an interface:
  *
- * Week 6, session 1 - One job per class
+ *   5  Accounts by balance   Collections.sort uses Comparable<Account>
+ *   6  Accounts by number    List.sort uses a Comparator, ByAccountNumber
+ *   7  Balance summary       one method prints anything that HasBalance
  *
- * Every line of output in this program comes from this file. Every Scanner
- * read is in this file. Open Bank, Customer, Account and AccountType and
- * search all four for "System.out". There is nothing to find.
- *
- * That line is not tidiness. It is three things:
- *
- *   - A method that prints cannot be tested, because a test cannot read what
- *     went to the screen. Week 10 depends on this.
- *   - A method that prints has already decided it is talking to a terminal.
- *     In week 13 it is talking to a window instead, and this is the only
- *     file that gets thrown away.
- *   - A class that both holds money and formats text has two jobs, and
- *     whichever one you come back to change, you have to read both.
- *
- * This class has one job: turn what the user typed into a method call, and
- * turn what came back into a sentence.
+ * Still the only class that reads input or prints anything.
  */
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Scanner;
 
@@ -48,8 +36,12 @@ public class BankConsole {
                 case "2" -> openAccount();
                 case "3" -> transfer();
                 case "4" -> payInterest();
+                case "5" -> accountsByBalance();
+                case "6" -> accountsByNumber();
+                case "7" -> balanceSummary();
                 case "0" -> running = false;
-                default -> System.out.println("There is no option " + choice + ".");
+                default -> System.out.println(
+                        "There is no option " + choice + ".");
             }
             System.out.println();
         }
@@ -61,6 +53,9 @@ public class BankConsole {
         System.out.println("2  Open an account");
         System.out.println("3  Transfer money");
         System.out.println("4  Pay monthly interest");
+        System.out.println("5  Accounts by balance");
+        System.out.println("6  Accounts by number");
+        System.out.println("7  Balance summary");
         System.out.println("0  Quit");
         System.out.print("> ");
     }
@@ -72,7 +67,50 @@ public class BankConsole {
                 System.out.println("    " + account);
             }
         }
-        System.out.printf("Total on deposit: %.2f EUR%n", bank.getTotalDeposits());
+        System.out.printf("Total on deposit: %.2f EUR%n",
+                bank.getBalance());
+    }
+
+    // The natural order, from Account.compareTo: smallest balance first.
+    private void accountsByBalance() {
+        List<Account> accounts = bank.getAllAccounts();
+        Collections.sort(accounts);
+        printAccounts(accounts);
+    }
+
+    // Another order, supplied by a Comparator.
+    private void accountsByNumber() {
+        List<Account> accounts = bank.getAllAccounts();
+        accounts.sort(new ByAccountNumber());
+        printAccounts(accounts);
+    }
+
+    private void printAccounts(List<Account> accounts) {
+        for (Account account : accounts) {
+            System.out.println(account);
+        }
+    }
+
+    /*
+     * The bank, every customer and every account in one list. They have no
+     * common parent, but all three are HasBalance, so one method prints
+     * them all.
+     */
+    private void balanceSummary() {
+        List<HasBalance> items = new ArrayList<>();
+        items.add(bank);
+        for (Customer customer : bank.getCustomers()) {
+            items.add(customer);
+            items.addAll(customer.getAccounts());
+        }
+        for (HasBalance item : items) {
+            printBalance(item);
+        }
+    }
+
+    private void printBalance(HasBalance item) {
+        System.out.printf("%-28s %10.2f EUR%n",
+                item.getLabel(), item.getBalance());
     }
 
     private void openAccount() {
@@ -96,23 +134,42 @@ public class BankConsole {
         System.out.println("Opened " + account);
     }
 
+    /*
+     * The bank answers only true or false, so before asking it the console
+     * checks what it can explain to a person: an account number that does
+     * not exist, or the same account twice. If the bank still says no, the
+     * sending account refused the withdrawal, by its own rule.
+     */
     private void transfer() {
         System.out.print("From account number: ");
-        String from = input.nextLine().trim();
+        String from = input.nextLine().trim().toUpperCase();
         System.out.print("To account number: ");
-        String to = input.nextLine().trim();
+        String to = input.nextLine().trim().toUpperCase();
         double amount = askForAmount("Amount: ");
 
         if (amount <= 0) {
             System.out.println("A transfer has to be a positive amount.");
             return;
         }
+        if (bank.findAccount(from) == null) {
+            System.out.println("There is no account " + from + ".");
+            return;
+        }
+        if (bank.findAccount(to) == null) {
+            System.out.println("There is no account " + to + ".");
+            return;
+        }
+        if (from.equals(to)) {
+            System.out.println("Both account numbers are the same.");
+            return;
+        }
 
-        // The console asks. The bank decides. The console says what happened.
+        // The console asks, the bank decides, the console reports.
         if (bank.transfer(from, to, amount)) {
             System.out.printf("Sent %.2f EUR.%n", amount);
         } else {
-            System.out.println("That transfer did not go through.");
+            System.out.println(bank.findAccount(from)
+                    + " did not allow that withdrawal.");
         }
     }
 
@@ -132,9 +189,9 @@ public class BankConsole {
     }
 
     /*
-     * values() gives you every constant in the enum, in the order they were
-     * declared. The menu below cannot drift out of step with the enum,
-     * because it is built from it. A list of strings could.
+     * values() returns every constant of the enum, in the order they are
+     * declared. The menu is built from it, so a new account type appears
+     * here without any change to this class.
      */
     private AccountType askForType() {
         AccountType[] types = AccountType.values();
@@ -158,9 +215,8 @@ public class BankConsole {
         try {
             return Double.parseDouble(answer);
         } catch (NumberFormatException wasNotANumber) {
-            // Reading what somebody typed is this class's job, so catching
-            // what they typed wrong is this class's job too. Week 9 has a
-            // lot more to say about this.
+            // Reading what somebody typed is this class's job, so handling
+            // a typing mistake is too. Week 9 covers try and catch.
             return -1;
         }
     }

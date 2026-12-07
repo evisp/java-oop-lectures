@@ -1,12 +1,9 @@
 /*
- * Week 8 - Many classes, one call
+ * Week 8 - Interfaces
  *
- * One change from week 7: this class now implements HasBalance.
- *
- * Nothing was rearranged to make that fit. Two short methods at the bottom
- * and it was done, because the class could already answer both questions.
- * A Customer is not a kind of Account and never will be. It can still be
- * asked the same two questions as one.
+ * A customer implements HasBalance: it has a label, its name, and a
+ * balance, the total of its accounts. getTotalBalance from week 7 is now
+ * getBalance, the name the interface asks for.
  */
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +30,8 @@ public class Customer implements HasBalance {
     // One rule, one place. Static because it touches no fields.
     private static String requireText(String value, String label) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("A " + label + " cannot be blank.");
+            throw new IllegalArgumentException(
+                    "A " + label + " cannot be blank.");
         }
         return value.trim();
     }
@@ -46,31 +44,24 @@ public class Customer implements HasBalance {
         return name;
     }
 
+    // From HasBalance.
+    @Override
+    public String getLabel() {
+        return name + " (" + customerId + ")";
+    }
+
     // Allowed, because people change their names. The id never changes.
     public void setName(String name) {
         this.name = requireText(name, "customer name");
     }
 
     /*
-     * The customer still makes the account rather than accepting one, so it
-     * can never end up holding an account that belongs to somebody else.
-     * What has changed is that there are now three classes it could make.
+     * The customer makes the account rather than accepting one, so it can
+     * never end up holding an account that belongs to somebody else.
      *
-     * So one switch survives, and this is the right place for it. Somewhere
-     * a choice a person made has to turn into an object, and that happens
-     * once, here. In week 6 the same decision was being made again in every
-     * method that cared about account type.
-     *
-     * Two things to notice.
-     *
-     * This is a switch expression, not a switch statement. It produces a
-     * value, and because every constant of AccountType is listed, the
-     * compiler can prove it is complete. There is no default branch, and
-     * none is allowed. Compare that with the default you were forced to
-     * write in week 6, the one that could never run.
-     *
-     * And add a fourth account type now. This file stops compiling until
-     * you handle it. In week 6 it compiled and quietly did the wrong thing.
+     * The one switch left in the program: it turns the type the user chose
+     * into the right class. new Account(...) is not an option any more,
+     * because Account is abstract.
      */
     public Account openAccount(AccountType type, double openingBalance) {
         Account account = switch (type) {
@@ -103,8 +94,8 @@ public class Customer implements HasBalance {
         return true;
     }
 
-    // Find the right account and ask it. No arithmetic here, and no balance
-    // rules here. If the overdraft policy changes next year, this does not.
+    // Find the right account and ask it. Account.withdraw asks the account
+    // for its own rule, so this method does not need to know the kind.
     public boolean withdrawFrom(String accountNumber, double amount) {
         Account account = findAccount(accountNumber);
         if (account == null) {
@@ -113,8 +104,10 @@ public class Customer implements HasBalance {
         return account.withdraw(amount);
     }
 
-    // Calculated, never stored. Two copies of one number would disagree.
-    public double getTotalBalance() {
+    // From HasBalance. Calculated, never stored: two copies of one number
+    // would disagree.
+    @Override
+    public double getBalance() {
         double total = 0;
         for (Account account : accounts) {
             total += account.getBalance();
@@ -126,15 +119,8 @@ public class Customer implements HasBalance {
         return accounts.size();
     }
 
-    /*
-     * This method did not change, and that is the whole of week 7 in one
-     * place. It calls applyMonthlyInterest on an Account. Three different
-     * methods in three different files run, and this loop cannot tell and
-     * does not need to.
-     *
-     * No if. No switch. No getType. Add a fourth kind of account and this
-     * method is already finished.
-     */
+    // Ask each account to pay its own interest. A current account also
+    // starts its free withdrawals again. Returns what was paid in total.
     public double applyMonthlyInterest() {
         double paid = 0;
         for (Account account : accounts) {
@@ -168,31 +154,9 @@ public class Customer implements HasBalance {
         return Objects.hash(customerId);
     }
 
-    /*
-     * The two methods HasBalance asks for.
-     *
-     * getTotalBalance was already here and is the better name, because it
-     * says the number is added up rather than held. The interface fixes the
-     * name it wants, so getBalance calls the one that does the work. There
-     * is still exactly one piece of arithmetic in this class.
-     *
-     * This is normal. An interface is a shared vocabulary, and sometimes
-     * your own word for something is clearer than the shared one. Keep
-     * both and have one call the other.
-     */
-    @Override
-    public String getLabel() {
-        return String.format("Customer %s (%s)", customerId, name);
-    }
-
-    @Override
-    public double getBalance() {
-        return getTotalBalance();
-    }
-
     @Override
     public String toString() {
-        return String.format("%s: %d account(s), %.2f EUR",
-                getLabel(), accounts.size(), getTotalBalance());
+        return String.format("Customer %s (%s): %d account(s), %.2f EUR",
+                customerId, name, accounts.size(), getBalance());
     }
 }

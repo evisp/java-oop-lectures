@@ -1,166 +1,107 @@
-# Week 8. Abstraction
+# Week 8. Abstract classes and interfaces
 
-The last week of Module 2. **Sprint 2 opens here.**
+The last week of Module 2. The pages linked below go live when the course
+reaches this week.
 
-The pages linked below go live when the course reaches this week.
+[Abstract Classes](https://evisp.github.io/java-oop-course/02-designing-with-objects/abstract-classes/)
 
-[Promises a class must keep](https://evisp.github.io/java-oop-course/02-designing-with-objects/abstract-classes/) — `AbstractApp`, and two lines that stop compiling.
+[Interfaces](https://evisp.github.io/java-oop-course/02-designing-with-objects/interfaces/)
 
-[Many classes, one call](https://evisp.github.io/java-oop-course/02-designing-with-objects/interfaces/) — `InterfaceApp`, `HasBalance`, and the declaration from week 4.
+Run `ConsoleApp`. The menu has three new options, 5 to 7.
 
-## Session 1. The class you should not be able to build
+## Session 1. Abstract classes
 
-Week 7 ended with a loose end. `InheritanceApp` contained this, and it ran:
+Week 7 left two problems.
+
+**`new Account(...)` still compiled**, and gave an account of no particular
+kind: called "Savings account", following none of the savings rules.
+`Account` is now `abstract`, and its constructors are `protected`:
+
+```
+error: Account is abstract; cannot be instantiated
+```
+
+**The promise of `withdraw` depended on every subclass.** In week 7 a term
+deposit could throw from `withdraw` and crash code written for `Account`.
+Now `withdraw` is `final` in `Account`. The steps are written once, and at
+two points they ask the subclass:
 
 ```java
-accounts.add(new Account(AccountType.CHECKING, 1000.00));
+double total = amount + feeFor(amount);
+if (total > balance) {
+    return false;
+}
+if (!allowsWithdrawal(total)) {
+    return false;
+}
+balance -= total;
+recordWithdrawal();
+return true;
 ```
 
-An account of no kind in particular. A number, a balance, and no interest
-rate, no minimum and no rules. No bank opens one of those. The class existed
-so the three real ones could share code, and nothing stopped you building it
-by mistake.
+Three kinds of method, three different promises:
 
-One word stops it:
+| Kind | In `Account` | A subclass |
+|---|---|---|
+| `final` | `withdraw`, `deposit` | cannot change it |
+| `abstract` | `allowsWithdrawal` | must write it |
+| ordinary, with a default | `feeFor`, `recordWithdrawal` | may override it |
 
-```
-Account is abstract; cannot be instantiated
-```
+Each subclass is now a few lines: a savings account answers "does 100 EUR
+stay in?", a term deposit always answers no, and a current account answers
+yes, then adds its fee and counts its withdrawals.
 
-The second half matters more. `applyMonthlyInterest` returned `0.00` last
-week, as a default. That was a lie waiting to happen: write a new subclass,
-forget to override it, and the account quietly pays nothing for ever.
-Nothing complains, because returning zero is perfectly legal.
-
-Now it has no body at all:
-
-```java
-public abstract double applyMonthlyInterest();
-```
-
-Write the subclass in the comment in `AbstractApp` and you get:
+A subclass that forgets the abstract method does not compile:
 
 ```
-GiftAccount is not abstract and does not override
-abstract method applyMonthlyInterest() in Account
+error: GiftAccount is not abstract and does not override abstract method
+       allowsWithdrawal(double) in Account
 ```
 
-A bug you would have found in production is now an error you cannot get
-past. That is the argument for abstract methods, and it is not "the parent
-does not know how". It is **the parent must not be allowed to guess**.
+And the week 7 mistake cannot be written any more:
 
-Note that `Account`'s constructors are `protected` now. Only a subclass was
-ever going to call them.
+```
+error: withdraw(double) in LoudTermDeposit cannot override withdraw(double)
+       in Account
+  overridden method is final
+```
 
-## Session 2. Two debts from week 4, paid
+## Session 2. Interfaces
 
-**The declaration.** Week 4 told you to write this and said week 8 would
-explain it:
+**`HasBalance`** is a new interface with two methods, `getLabel()` and
+`getBalance()`. `Account`, `Customer` and `Bank` all implement it. They
+share no parent and should not: a customer is not a kind of account. Menu
+option 7 puts all three in one `List<HasBalance>` and prints them with one
+method.
+
+To match the interface, `Customer.getTotalBalance()` and
+`Bank.getTotalDeposits()` are both renamed `getBalance()`.
+
+**`Comparable<Account>`** gives accounts a natural order: by balance, then
+by account number. The second step makes `compareTo` return 0 only for the
+same account, which is when `equals` returns true. Menu option 5 sorts with
+`Collections.sort(accounts)`.
+
+**`ByAccountNumber`** is a `Comparator<Account>`: another order, supplied
+from outside. Menu option 6 sorts with `accounts.sort(new ByAccountNumber())`.
+
+And the line from week 4,
 
 ```java
 List<Account> accounts = new ArrayList<>();
 ```
 
-`List` is an interface. There is no code in it, only a list of method names.
-`ArrayList` is one class that provides them and `LinkedList` is another.
-`InterfaceApp` builds the same thing both ways and nothing else in the
-method changes. The left side says what you need, the right side says who is
-doing it today.
-
-**The sort rule.** Week 4 showed you one line of sorting and said the rule
-came later. `Account` now implements `Comparable<Account>`, so
-`Collections.sort(accounts)` works with no rule passed in. Read `compareTo`
-and look at the second line, the tiebreaker, which is the part people leave
-out. Sorting by balance alone makes two different accounts holding the same
-money tie, and a tie says "the same" to anything that sorts. The account
-number breaks it, so `compareTo` and `equals` agree.
-
-The week 4 version, `Comparator` supplied at the call, is in there too. One
-class, one natural order built in. Any number of other orders, supplied by
-whoever needs them.
-
-## The thing an abstract class could never do
-
-`HasBalance` is two method names and no code. `Account`, `Customer` and
-`Bank` all implement it, and the last section of `InterfaceApp` puts a bank,
-two customers and three accounts into one list:
-
-```
-Bank of Tirana                        7500.00
-Customer C-1001 (Ada Lovelace)        2500.00
-Current account AC-1008                500.00
-Savings account AC-1009               2000.00
-Customer C-1002 (Alan Turing)         5000.00
-Term deposit AC-1010                  5000.00
-```
-
-There is no class those six objects could share. A `Customer` is not a kind
-of `Account`. A `Bank` is not a kind of `Customer`. Writing a parent for
-them would be inventing a family that does not exist, and a class only gets
-one parent anyway. It can implement as many interfaces as you like.
-
-The rule, as short as it goes:
-
-> Shared code, one family. Use an abstract class.
->
-> Shared question, no family. Use an interface.
-
-`Account` is the first. `HasBalance` is the second.
-
-## What changed in the old files
-
-| File | What moved |
-|---|---|
-| `Account.java` | `abstract`. `implements Comparable<Account>, HasBalance`. Constructors `protected`. `applyMonthlyInterest` lost its body. New `getLabel` and `compareTo` |
-| `Customer.java` | `implements HasBalance`. Two short methods at the bottom |
-| `Bank.java` | `implements HasBalance`. Two short methods at the bottom |
-| `CheckingAccount.java` | Nothing |
-| `SavingsAccount.java` | Nothing |
-| `TermDepositAccount.java` | Nothing |
-| `AccountType.java` | Nothing |
-| `BankConsole.java` | Nothing |
-| `ConsoleApp.java` | Nothing |
-| `HasBalance.java` | New |
-| `AbstractApp.java` | New. Session 1, runs with no input |
-| `InterfaceApp.java` | New. Session 2, runs with no input |
-
-Six of the nine files that existed last week did not change at all. The three
-subclasses were already overriding `applyMonthlyInterest`, so making it
-compulsory cost them nothing. A class already doing the right thing does not
-notice when the right thing becomes compulsory.
-
-## Where Module 2 started and where it ended
-
-Open `week-06-one-job-per-class/src/Account.java` and look at `withdraw`.
-Then open this week's and look at `Bank.applyMonthlyInterest`.
-
-```java
-// week 6, and two more copies of this shape elsewhere
-switch (type) {
-    case CHECKING -> lowestAllowed = 0.00;
-    case SAVINGS -> lowestAllowed = 100.00;
-    case TERM_DEPOSIT -> { return false; }
-    default -> { return false; }        // can never run, required anyway
-}
-
-// week 8
-for (Customer customer : customers) {
-    paid += customer.applyMonthlyInterest();
-}
-```
-
-Adding a fourth kind of account used to mean finding every switch and
-hoping. It now means writing one file, and the compiler tells you the one
-other place to touch.
+`List` is an interface. `ArrayList` is one class that implements it.
 
 ## Things to try
 
-1. Add that fourth kind of account. Write only the new class. Count how many
-   existing files you had to open, and compare that with the same exercise in
-   week 6.
-2. Make `Customer` implement `Comparable<Customer>` so a list of customers
-   sorts by total balance. Then say what your tiebreaker should be.
-3. Delete `implements HasBalance` from `Bank`. The error you get is in
-   `InterfaceApp`, not in `Bank`, and it names the line that broke.
-4. `HasBalance` has no fields and no constructor. Try to add one of each and
-   read what the compiler says about why.
+1. Write `new Account(AccountType.SAVINGS, 500.00)` in `ConsoleApp` and read
+   the error.
+2. Add a `StudentAccount` that allows at most 300 EUR per withdrawal. Which
+   methods does the compiler make you write? Which can you leave out?
+3. Delete the second half of `compareTo`, the account-number step. Open two
+   accounts with the same balance and sort them. What could go wrong in a
+   `TreeSet`?
+4. Write a `ByType` comparator that puts accounts in the order of
+   `AccountType`, and add a menu option that uses it. (Enum constants
+   already compare in the order they are declared.)

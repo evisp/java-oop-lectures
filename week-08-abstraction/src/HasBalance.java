@@ -1,43 +1,27 @@
 /*
- * Week 8, session 2 - Many classes, one call
+ * Week 8, session 2 - Interfaces
  *
- * An interface is a list of method names with no code behind them. That is
- * all. It says what a class must be able to answer, and says nothing at all
- * about how.
+ * An account, a customer and the bank can each answer two questions: what
+ * should I call you, and how much money do you hold? They share nothing
+ * else. A customer is not a kind of account, and a bank is not a kind of
+ * customer, so a common parent class would be a lie.
  *
- * You have been using one since week 4 without being told:
+ * An interface is a promise without code: a list of methods a class agrees
+ * to provide. A class extends at most one class, and it can implement as
+ * many interfaces as it needs. Account, Customer and Bank all implement
+ * this one, so BankConsole can print any mix of them with one method.
+ *
+ * You have used an interface since week 4: in
  *
  *     List<Account> accounts = new ArrayList<>();
  *
- * List is an interface. There is no code in it. ArrayList is one class that
- * provides the methods it lists, and LinkedList is another. That is why you
- * were told to declare the interface and build the class: the left side is
- * what you need, the right side is who happens to be doing it today.
- *
- * Now the other half. Three classes in this program can tell you a name and
- * an amount of money: an Account, a Customer, and the Bank itself. They
- * have nothing else in common and no shared parent, and there is no honest
- * way to give them one. A Customer is not a kind of Account and a Bank is
- * not a kind of Customer.
- *
- * A class has exactly one parent. It can implement as many interfaces as
- * you like. That is the difference, and it is the reason this file exists
- * rather than a fourth layer of inheritance.
+ * List is an interface and ArrayList is one class that implements it.
  */
 public interface HasBalance {
 
-    // What to call this thing when you print it.
+    // What a report prints in front of the amount.
     String getLabel();
 
-    // How much money it represents.
+    // The money this object holds, in EUR.
     double getBalance();
-
-    /*
-     * No bodies above. No fields either, because an interface holds no
-     * state. Any class that says "implements HasBalance" has to supply
-     * both methods, and the compiler checks.
-     *
-     * Anything that can be asked these two questions can go into the same
-     * list and be printed by the same loop. Open InterfaceApp.
-     */
 }
