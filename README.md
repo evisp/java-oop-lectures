@@ -42,6 +42,13 @@ cannot yet do.
 | `week-07-inheritance` | 7 | Building on another class, When inheritance hurts |
 | `week-08-abstraction` | 8 | Promises a class must keep, Many classes, one call |
 
+## Module 3. Robust and Modern Java
+
+| Folder | Week | Pages |
+|---|---|---|
+| `week-09-exceptions-and-files` | 9 | Failing with a clear message, Data that outlives the program |
+| `week-10-maps-and-sets` | 10 | Maps and Sets, Ordered Collections |
+
 ## How Account changes
 
 ```mermaid
@@ -54,12 +61,14 @@ flowchart LR
     W6["<b>Week 6</b><br/>+ AccountType enum<br/>the model stops<br/>printing"]
     W7["<b>Week 7</b><br/>three subclasses<br/>the switch leaves<br/>withdraw"]
     W8["<b>Week 8</b><br/>abstract Account<br/>Comparable<br/>+ HasBalance"]
+    W9["<b>Week 9</b><br/>withdraw throws<br/>+ refusalReason<br/>saved to files"]
+    W10["<b>Week 10</b><br/>found by number<br/>in the bank's index<br/>opened by the bank"]
 
-    W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7 --> W8
+    W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7 --> W8 --> W9 --> W10
 ```
 
 Open two weeks side by side. What changed is usually the lesson.
 
 ## Not here
 
-Seminar solutions are in a separate repository, published after each seminar.
+Seminar solutions are in a separate repository, published after each seminar.
